@@ -94,7 +94,8 @@ async function getEpisodeType(url){
                 .text()
                 .replace("Episodes:", "")
                 .trim(),
-              episodeNumber: episodeNum.toString()
+              episodeNumber: episodeNum.toString(),
+              episodePopupDisplayNumber: episodeEl.text().trim()
             });
           }
         }else{
@@ -105,7 +106,8 @@ async function getEpisodeType(url){
               .text()
               .replace("Episodes:", "")
               .trim(),
-            episodeNumber: episodeEl.text().trim()
+            episodeNumber: episodeEl.text().trim(),
+            episodePopupDisplayNumber: episodeEl.text().trim()
           });
         }
         
