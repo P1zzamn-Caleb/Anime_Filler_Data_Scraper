@@ -1,0 +1,37 @@
+name: Weekly Anime Scraper
+
+on:
+  schedule: 
+    - cron: '0 2 ** 0'
+  
+  workflow_dispatch: # adds run workflow button in Github actions
+
+permissions:
+  contents: write
+
+jobs:
+  scrape:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+
+    - name: Setup Node.js 
+      uses: actions/setup-node@v4
+      with:
+        node-version: 20
+        cache: 'npm'
+
+    - name: Install dependencies
+      run: npm ci
+
+    - name: Run Scraper
+      run: node scraper.js
+
+    - name: Commit and push updated JSON
+      run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@https://github.com"
+          git add anime_data.json
+          git diff --quiet && git diff --staged --quiet || (git commit -m "Update anime_data.json" && git push)
