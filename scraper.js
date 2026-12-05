@@ -1,28 +1,46 @@
 import * as cheerio from 'cheerio';
 import fs from 'fs';
 
+// constants that will be used throughout the program
 const mainURL="https://www.animefillerlist.com/shows";
 const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 
-let allAnimeData = [];
+async function main() {
+  try {
+    let allAnimeData = [];
 
-const seriesTitlesAndUrls = await extractLinks();
-for (const item of seriesTitlesAndUrls) {
-  allAnimeData.push({
-    title: item.title,
-    episodeList: await getEpisodeType(item.url)
-  })
+    // goes through each series page and stores episode data
+    const seriesTitlesAndUrls = await extractLinks();
+    for (const item of seriesTitlesAndUrls) {
+      allAnimeData.push({
+        title: item.title,
+        episodeList: await getEpisodeType(item.url)
+      });
 
-  // so i dont overload their server
-  await delay(300);
+      // So I don't overload their server
+      await delay(300);
+    }
+
+    // Validation check before overwriting
+    if (!Array.isArray(allAnimeData) || allAnimeData.length < 200) {
+      throw new Error(`Expected at least 200 shows, got ${allAnimeData.length}`);
+    }
+
+    // overwrites old file with new data
+    fs.writeFileSync('anime_data.json', JSON.stringify(allAnimeData, null, 2), 'utf-8');
+    console.log('Saved anime_data.json!');
+  } catch (error) {
+    // exits if an error occurs
+    console.error("Scraper failed:", error);
+    process.exit(1); 
+  }
 }
 
-fs.writeFileSync('anime_data.json', JSON.stringify(allAnimeData, null, 2), 'utf-8');
-console.log('Saved anime_data.json!');
+main();
 
 
 
-// Link extractor
+// Link extractor that returns the series names and their links
 async function extractLinks(){
     let seriesTitlesAndUrls = [];
 
@@ -52,6 +70,7 @@ async function extractLinks(){
         }
     });
 
+    // removes any duplicates
     const uniqueSeriesTitlesAndUrls = Array.from(
       new Map(seriesTitlesAndUrls.map(item => [item.url, item])).values()
     );
@@ -81,10 +100,16 @@ async function getEpisodeType(url){
 
     allEpisodes.forEach(episode => {
       try{
-        // gets episode type if episode number is found
+        // sets the episode element that contains the episode number 
+        // as well as the parent that contains the episode Type
         const episodeEl = doc(episode);
         const episodeParent = episodeEl.parent().parent();
 
+        // appends episode number, type, and the episode number to display
+        // on the popup to episode list
+        // episodeNumber and episodePopupDisplay number are seperate
+        // so that its easier/lighter on the browser to find the episodeNumber
+        // in the filler blocker extension
         if(episodeEl.text().trim().includes("-")){
           const  [firstNum, lastNum] = episodeEl.text().trim().split("-");
           for(let episodeNum = Number(firstNum); episodeNum <= Number(lastNum); episodeNum++){
@@ -99,7 +124,6 @@ async function getEpisodeType(url){
             });
           }
         }else{
-
           episodeList.push({
             episodeType: episodeParent
               .find("span.Label")
@@ -110,8 +134,6 @@ async function getEpisodeType(url){
             episodePopupDisplayNumber: episodeEl.text().trim()
           });
         }
-        
-
       } catch(error){
         console.log("getEpisodeType error: ", error);
       }
